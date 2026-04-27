@@ -1,0 +1,58 @@
+# Local taskfiles
+Taskfile.yml
+taskfile.yml
+Taskfile.yaml
+taskfile.yaml
+
+# Project configs
+config/*.json
+config/*.yaml
+config/*.yml
+config/*.env
+config/*.bak
+config/*.old
+.env
+*.log
+bin/
+
+# IDE Settings
+.idea
+.vs
+.vscode
+.DS_Store
+
+# docker-compose artifacts
+compost
+
+# Security Stuff
+*.pub
+*.pem
+docker-compose.yml
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+*.tmp
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+*.pprof
+
+.claude
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Dependencies
+/vendor/
+vendor/
+vendor
+/Godeps/
