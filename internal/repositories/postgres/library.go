@@ -20,39 +20,46 @@ func NewLibraryRepository(db *sqlx.DB) *LibraryRepository {
 	}
 }
 
-func (r *LibraryRepository) Create(ctx context.Context, library *entities.Library) error {
+func (r *LibraryRepository) GetTxContext(ctx context.Context) (func(), func() error, context.Context, error) {
 	tx, err := r.db.BeginTxx(ctx, nil)
-
 	if err != nil {
-		return err
+		return nil, nil, nil, err
 	}
 
-	defer tx.Rollback()
-
-	var ownerExists bool
-
-	const checkOwnerQuery = `
-		SELECT EXISTS(
-			SELECT 1
-			FROM users
-			WHERE id = $1
-		)
-	`
-
-	if err := tx.GetContext(ctx, &ownerExists, checkOwnerQuery, library.OwnerID); err != nil {
-		return err
+	rollback := func() {
+		_ = tx.Rollback()
 	}
 
-	if !ownerExists {
-		return errors.New("owner not found")
+	commit := func() error {
+		return tx.Commit()
 	}
 
+	txCtx := withTx(ctx, tx)
+
+	return rollback, commit, txCtx, nil
+}
+
+func (r *LibraryRepository) Create(ctx context.Context, library *entities.Library) error {
 	const query = `
 		INSERT INTO libraries (id, owner_id, name, description, is_private, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
 	`
 
-	_, err = tx.ExecContext(
+	if tx, ok := txFromContext(ctx); ok {
+		_, err := tx.ExecContext(
+			ctx,
+			query,
+			library.ID,
+			library.OwnerID,
+			library.Name,
+			library.Description,
+			library.IsPrivate,
+			library.CreatedAt,
+		)
+		return err
+	}
+
+	_, err := r.db.ExecContext(
 		ctx,
 		query,
 		library.ID,
@@ -63,10 +70,7 @@ func (r *LibraryRepository) Create(ctx context.Context, library *entities.Librar
 		library.CreatedAt,
 	)
 
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
+	return err
 }
 
 func (r *LibraryRepository) GetByID(ctx context.Context, id uuid.UUID) (*entities.Library, error) {

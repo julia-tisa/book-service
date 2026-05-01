@@ -53,7 +53,14 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*entities.U
 		WHERE id = $1
 	`
 
-	err := r.db.GetContext(ctx, &user, query, id)
+	var err error
+
+	if tx, ok := txFromContext(ctx); ok {
+		err = tx.GetContext(ctx, &user, query, id)
+	} else {
+		err = r.db.GetContext(ctx, &user, query, id)
+	}
+
 	if err != nil {
 		return nil, err
 	}

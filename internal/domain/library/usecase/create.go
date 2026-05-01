@@ -32,7 +32,22 @@ func (u *uc) Create(ctx context.Context, req entities.CreateLibraryRequest) (*en
 		CreatedAt:   now,
 	}
 
-	if err := u.repo.Create(ctx, library); err != nil {
+	rollback, commit, txCtx, err := u.repo.GetTxContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer rollback()
+
+	_, err = u.userRepo.GetByID(txCtx, req.OwnerID)
+	if err != nil {
+		return nil, errors.New("owner not found")
+	}
+
+	if err := u.repo.Create(txCtx, library); err != nil {
+		return nil, err
+	}
+
+	if err := commit(); err != nil {
 		return nil, err
 	}
 
